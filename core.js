@@ -33,6 +33,8 @@ export class Land {
   constructor() { this.cells = new Set(); this.area = 0; this.recent = []; }
   add(k) { if (this.cells.has(k)) return false; this.cells.add(k); this.area += cellArea(ky(k)); return true; }
 
+  remove(k) { if (this.cells.delete(k)) this.area = Math.max(0, this.area - cellArea(ky(k))); }
+
   /** Paints a 3-cell wide strip and fills any loop it closes. Returns {gained, filled} in m². */
   walk(a, b) {
     const before = this.area;
@@ -111,20 +113,38 @@ export class Land {
     return out;
   }
 
-  save() {
-    const rows = [...this.cells].sort((a, b) => ky(a) - ky(b) || a - b), runs = [];
-    for (const k of rows) {
-      const l = runs[runs.length - 1], x = kx(k), y = ky(k);
-      if (l && l[0] === y && l[1] + l[2] === x) l[2]++; else runs.push([y, x, 1]);
-    }
-    return runs;
-  }
+  save() { return toRuns(this.cells); }
   static load(runs) {
     const l = new Land();
     for (const [y, x, n] of runs) for (let i = 0; i < n; i++) l.add(key(x + i, y));
     return l;
   }
 }
+
+/** Cells as rows of [y, x, length]. */
+export function toRuns(cells) {
+  const runs = [];
+  for (const k of [...cells].sort((a, b) => ky(a) - ky(b) || a - b)) {
+    const l = runs[runs.length - 1], x = kx(k), y = ky(k);
+    if (l && l[0] === y && l[1] + l[2] === x) l[2]++; else runs.push([y, x, 1]);
+  }
+  return runs;
+}
+
+/** A hidden circle [lng, lat, metres]. The place is somewhere inside, never at the centre by rule, so the hole does not point at it. */
+export function hideZone(p, rnd = Math.random) {
+  const a = rnd() * 2 * Math.PI, d = 90 * Math.sqrt(rnd()) / 111195;
+  return [p[0] + Math.cos(a) * d / Math.cos(p[1] * Math.PI / 180), p[1] + Math.sin(a) * d, 150];
+}
+export const inZone = (k, zone) => metres(toLngLat(kx(k) + .5, ky(k) + .5), zone) < zone[2];
+/** Removes cells the server knew as ours (known) but no longer lists (mine). Returns the lost m². */
+export function merge(land, known, mine) {
+  const before = land.area;
+  for (const k of known) if (!mine.has(k)) land.remove(k);
+  return before - land.area;
+}
+/** Land the server does not have yet, without the hidden zones. */
+export const toShare = (land, known, zones) => toRuns([...land.cells].filter(k => !known.has(k) && !zones.some(z => inZone(k, z))));
 
 function smooth(p) {
   p = p.filter((b, i) => { const a = p.at(i - 1), c = p[(i + 1) % p.length]; return (b[0] - a[0]) * (c[1] - b[1]) !== (b[1] - a[1]) * (c[0] - b[0]); });

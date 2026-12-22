@@ -13,7 +13,7 @@ test('every language has every text, with the same placeholders', () => {
   }
 });
 test('every text used on screen exists', () => {
-  const used = [...read('index.html').matchAll(/data-t="(\w+)"/g), ...read('app.js').matchAll(/\b(?:t|say)\('(\w+)'/g), ...read('app.js').matchAll(/'(how[A-Z]\w+)'/g)].map(m => m[1]);
+  const used = [...read('index.html').matchAll(/data-t="(\w+)"/g), ...read('app.js').matchAll(/\b(?:t|say|tell)\('(\w+)'/g), ...read('app.js').matchAll(/'(how[A-Z]\w+)'/g)].map(m => m[1]);
   assert.ok(used.length > 20);
   for (const k of used) assert.ok(TEXT.tr[k], k);
 });

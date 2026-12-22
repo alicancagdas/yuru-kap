@@ -3,7 +3,7 @@
 # Usage: bash publish.sh "commit message" [clone folder]
 set -euo pipefail
 src="$(cd "$(dirname "$0")" && pwd)"; dst="${2:-${TMPDIR:-/tmp}/yuru-kap-pub}"
-files=(index.html app.js core.js text.js config.json server.js package.json publish.sh tests/core.test.mjs tests/text.test.mjs tests/server.test.mjs)
+files=(index.html app.js core.js text.js shared.js config.json server.js package.json publish.sh host.sh tests/core.test.mjs tests/text.test.mjs tests/server.test.mjs)
 cd "$src"; node --test tests/*.mjs >/dev/null || { echo "tests failed, nothing published"; exit 1; }
 [ -d "$dst/.git" ] || git clone -q https://github.com/alicancagdas/yuru-kap.git "$dst"
 cd "$dst"; git config user.name alicancagdas; git config user.email 98265910+alicancagdas@users.noreply.github.com
