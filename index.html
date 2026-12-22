@@ -35,6 +35,9 @@ button:focus-visible,select:focus-visible{outline:3px solid #1769ff;outline-offs
 .big{width:100%;min-height:60px;border-radius:20px;background:var(--hot);color:#fff;font-size:23px;font-weight:800;box-shadow:0 5px 0 var(--hot2)}
 .big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--hot2)}
 .big.on{background:var(--ink);box-shadow:0 5px 0 #101a2c}
+geolocation{display:block;width:fit-content;max-width:100%;margin:0 auto 14px;border-radius:18px;background:#1769ff;color:#fff;font-size:18px}
+#permHow{white-space:pre-line}
+.link{display:grid;place-items:center;text-decoration:none;margin-bottom:14px}
 .soft{width:100%;min-height:52px;border-radius:18px;background:#e8ecf3;font-weight:700;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;top:calc(128px + var(--t));z-index:2;display:grid;justify-items:center;pointer-events:none}
 #msg p{margin:0;background:var(--ink);color:#fff;border-radius:16px;padding:9px 18px;max-width:380px;text-align:center}
@@ -77,6 +80,13 @@ select{background:#e8ecf3;border-radius:14px;min-height:48px;padding:0 12px;font
   <h1 data-t="name"></h1><p data-t="how"></p>
   <button id="start" class="big" data-t="begin"></button>
   <small data-t="priv"></small>
+</div></div>
+<div id="perm" class="sheet" hidden><div class="card">
+  <h2 data-t="permTitle"></h2><p id="permHow"></p>
+  <div id="permAsk"></div>
+  <a id="permChrome" class="big link" data-t="openChrome" hidden></a>
+  <button id="permRetry" class="big" data-t="retry"></button>
+  <button id="permClose" class="soft" data-t="close"></button>
 </div></div>
 <div id="menu" class="sheet" hidden><div class="card">
   <h2 data-t="menu"></h2>

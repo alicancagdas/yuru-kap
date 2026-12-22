@@ -115,14 +115,31 @@ function step(p, acc, time) {
 async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } } // refused on low battery: the walk goes on
 function walk() {
   if (!navigator.geolocation) { show('idle'); return say('none'); }
+  $('perm').hidden = true;
   if (game !== real) leave();
   real.last = null; // a pause never joins two places
   began = Date.now(); follow = true; show('walk'); say('wait'); awake();
   watch = navigator.geolocation.watchPosition(
     g => step(g.coords.accuracy <= 35 ? snap([g.coords.longitude, g.coords.latitude]) : [g.coords.longitude, g.coords.latitude], g.coords.accuracy, g.timestamp / 1000),
-    e => { if (e.code === 1) { stop(); say('denied'); } else if (e.code === 2) say('none'); else say('weak'); },
+    e => { if (e.code === 1 || (e.code === 2 && !real.last)) { stop(); askLocation(); } else say('weak'); },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 }
+/** The browser asks only once. After a refusal this sheet shows how to turn location back on. */
+function askLocation() {
+  const ua = navigator.userAgent, app = /Instagram|FBAN|FBAV|musical_ly|TikTok|Line\//i.test(ua), android = /Android/i.test(ua);
+  $('permHow').textContent = t(app ? 'howApp' : android ? 'howAndroid' : /iPhone|iPad/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'howIos' : 'howDesk').replace(/ (?=\d\. )/g, '\n');
+  $('permChrome').hidden = !(app && android);
+  $('permChrome').href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
+  $('permAsk').innerHTML = '';
+  if ('HTMLGeolocationElement' in window && !app) { // newer Chrome: its own button can undo a refusal
+    const g = document.createElement('geolocation'); g.setAttribute('accuracymode', 'precise');
+    g.addEventListener('location', () => { if (g.position && mode !== 'walk') walk(); });
+    $('permAsk').append(g);
+  }
+  $('perm').hidden = false; $('permRetry').focus();
+}
+navigator.permissions?.query({ name: 'geolocation' }).then(p => { p.onchange = () => { if (p.state === 'granted' && !$('perm').hidden) walk(); }; }, () => {}); // older Safari cannot tell; the button still works
+
 function stop() {
   if (watch !== null) navigator.geolocation.clearWatch(watch);
   watch = null; if (mode === 'walk') spent += (Date.now() - began) / 1000;
@@ -151,6 +168,7 @@ $('go').onclick = () => mode === 'walk' ? stop() : mode === 'demo' ? leave() : w
 $('find').onclick = () => { follow = true; if (pos) map.easeTo({ center: pos, zoom: 16.8 }); };
 let armed = 0;
 const menu = open => { $('menu').hidden = !open; armed = 0; $('wipe').textContent = t('wipe'); if (open) $('back').focus(); };
+$('permRetry').onclick = walk; $('permClose').onclick = () => { $('perm').hidden = true; };
 $('gear').onclick = () => menu(true); $('back').onclick = () => menu(false);
 $('menu').onclick = e => { if (e.target === $('menu')) menu(false); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'intro') menu($('menu').hidden); });
