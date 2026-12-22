@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff4d5e">
+<title>Yürü Kap</title>
+<meta name="description" content="Gerçek haritada yürü, etrafını dolaştığın yer senin olsun.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff4d5e'/><path d='M8 22V10h14v8h-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{--ink:#22304a;--hot:#ff4d5e;--hot2:#c92f43;--sun:#ffd447;--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#dff0e4;color:var(--ink);font:500 17px/1.35 "Baloo 2",system-ui,sans-serif}
+[hidden]{display:none!important}
+#map{position:fixed;inset:0}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #1769ff;outline-offset:3px}
+.card{background:#fff;border-radius:22px;box-shadow:0 5px 0 #22304a26,0 10px 26px #22304a26}
+#top{position:fixed;left:12px;right:12px;top:calc(12px + var(--t));display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:2}
+#top>*{pointer-events:auto}
+#score{padding:8px 18px 12px;flex:1;max-width:340px}
+#area{font-size:36px;font-weight:800;line-height:1.1;color:var(--hot);font-variant-numeric:tabular-nums}
+#lvl{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+#bar{height:10px;border-radius:9px;background:#e8ecf3;margin-top:4px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--sun);border-radius:9px;transition:width .5s}
+.sq{width:52px;height:52px;display:grid;place-items:center;border-radius:17px;flex:none;margin-inline-start:auto}
+.sq svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#bottom{position:fixed;left:12px;right:12px;bottom:calc(14px + var(--b));z-index:2;display:grid;gap:10px;max-width:460px;margin:auto}
+#find{justify-self:end}
+#stats{display:flex;justify-content:space-around;padding:8px 6px;text-align:center}
+#stats b{display:block;font-size:22px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+#stats span{font-size:14px}
+.big{width:100%;min-height:60px;border-radius:20px;background:var(--hot);color:#fff;font-size:23px;font-weight:800;box-shadow:0 5px 0 var(--hot2)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--hot2)}
+.big.on{background:var(--ink);box-shadow:0 5px 0 #101a2c}
+.soft{width:100%;min-height:52px;border-radius:18px;background:#e8ecf3;font-weight:700;margin-top:12px}
+#msg{position:fixed;left:16px;right:16px;top:calc(128px + var(--t));z-index:2;display:grid;justify-items:center;pointer-events:none}
+#msg p{margin:0;background:var(--ink);color:#fff;border-radius:16px;padding:9px 18px;max-width:380px;text-align:center}
+#pop{position:fixed;left:0;right:0;top:36%;text-align:center;font-size:50px;font-weight:800;color:var(--sun);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;z-index:3;pointer-events:none;opacity:0}
+#pop.go{animation:pop 1.9s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
+.sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:end center;background:#22304a66;padding:12px 12px calc(14px + var(--b))}
+.sheet>.card{width:100%;max-width:440px;padding:22px 22px 24px;max-height:92vh;overflow:auto}
+.sheet h1{font-size:46px;line-height:1;font-weight:800;margin:12px 0 6px;color:var(--hot);text-align:center}
+.sheet h2{font-size:28px;line-height:1.1;margin:0 0 12px}
+.sheet p{margin:0 0 16px}
+.sheet small{display:block;font-size:14px;margin-top:14px}
+#hero{display:block;width:100%;border-radius:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+select{background:#e8ecf3;border-radius:14px;min-height:48px;padding:0 12px;font-size:17px}
+.me{width:46px;height:46px;position:relative}
+.me i{position:absolute;inset:0;border-radius:50%;background:var(--hot);animation:scan 2s infinite ease-out}
+.me svg{position:absolute;inset:0;filter:drop-shadow(0 4px 3px #22304a66)}
+@keyframes scan{from{transform:scale(.6);opacity:.55}to{transform:scale(3.4);opacity:0}}
+.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:calc(172px + var(--b))}
+.maplibregl-ctrl-attrib{font:12px system-ui}.maplibregl-ctrl-bottom-right{right:auto;left:2px;max-width:calc(100vw - 84px)}
+@media(prefers-reduced-motion:reduce){.me i{animation:none;opacity:.25;transform:scale(2)}#pop.go{animation-duration:1.9s;animation-timing-function:steps(2)}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top" hidden>
+  <div id="score" class="card"><div id="area"></div><div id="lvl"><span id="lvlN"></span><span id="lvlNext"></span></div><div id="bar"><i></i></div></div>
+  <button id="gear" class="card sq"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<div id="msg" role="status"></div>
+<div id="pop" aria-hidden="true"></div>
+<div id="bottom" hidden>
+  <button id="find" class="card sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <div id="stats" class="card"><div><b id="sDist"></b><span data-t="dist"></span></div><div><b id="sTime"></b><span data-t="time"></span></div><div><b id="sGain"></b><span data-t="gain"></span></div></div>
+  <button id="go" class="big"></button>
+</div>
+<div id="intro" class="sheet"><div class="card">
+  <svg id="hero" viewBox="0 0 360 170" aria-hidden="true"><rect width="360" height="170" fill="#bfe6b4"/><path d="M-10 52H370M-10 128H370M92 -10V180M262 -10V180" stroke="#fff" stroke-width="20"/><path d="M92 52H262V128H92Z" fill="#ff4d5e" opacity=".55"/><path d="M92 74V52H262V128H120" fill="none" stroke="#ff4d5e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 126V96" stroke="#ff4d5e" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 13"/><g fill="#fff" stroke="#22304a" stroke-width="4"><rect x="128" y="74" width="30" height="30" rx="5"/><rect x="172" y="70" width="42" height="24" rx="5"/></g><circle cx="106" cy="128" r="15" fill="#ffd447" stroke="#22304a" stroke-width="5"/></svg>
+  <h1 data-t="name"></h1><p data-t="how"></p>
+  <button id="start" class="big" data-t="begin"></button>
+  <small data-t="priv"></small>
+</div></div>
+<div id="menu" class="sheet" hidden><div class="card">
+  <h2 data-t="menu"></h2>
+  <p id="who"></p>
+  <label class="row"><span data-t="lang"></span><select id="lang"><option value="tr">Türkçe</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select></label>
+  <p data-t="rules"></p><p data-t="priv"></p>
+  <button id="back" class="big" data-t="resume"></button>
+  <button id="toDemo" class="soft" data-t="try"></button>
+  <button id="wipe" class="soft" data-t="wipe"></button>
+</div></div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
